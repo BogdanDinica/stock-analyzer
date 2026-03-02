@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Analyzer Pro</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #080C14;
+    --surface: #0D1421;
+    --surface2: #111927;
+    --accent: #00F5A0;
+    --accent2: #00D9F5;
+    --danger: #FF4757;
+    --warn: #FFD32A;
+    --text: #E8EDF5;
+    --muted: #5A6A82;
+    --border: #1E2D42;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,160,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,160,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  .header { text-align: center; margin-bottom: 48px; }
+  .badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    border: 1px solid rgba(0,245,160,0.3);
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+    animation: pulse 2s ease infinite;
+  }
+  h1 {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, #fff 0%, #00F5A0 55%, #00D9F5 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 14px;
+    line-height: 1.05;
+  }
+  .subtitle { color: var(--muted); font-size: 15px; max-width: 420px; margin: 0 auto; line-height: 1.6; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+  .card.accent2::before {
+    background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+  }
+
+  /* INPUT */
+  .label { font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-bottom: 12px; display: block; }
+  .row { display: flex; gap: 12px; }
+  input[type=text] {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    outline: none;
+    transition: border 0.2s, box-shadow 0.2s;
+  }
+  input[type=text]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,245,160,0.1);
+  }
+  input[type=text]::placeholder { color: var(--muted); letter-spacing: 1px; font-size: 14px; }
+
+  .btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    padding: 14px 28px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #080C14;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,245,160,0.3); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .examples { margin-top: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ex-label { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); }
+  .chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+    cursor: pointer;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+  .chip:hover { border-color: var(--accent2); background: rgba(0,217,245,0.08); }
+
+  /* STEPS */
+  .steps { display: flex; flex-direction: column; gap: 12px; }
+  .step { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--muted); transition: color 0.3s; }
+  .step.active { color: var(--text); }
+  .step.done { color: var(--accent); }
+  .step.error { color: var(--danger); }
+  .step-ico {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+  .step.done .step-ico { background: rgba(0,245,160,0.15); border-color: var(--accent); color: var(--accent); }
+  .step.error .step-ico { background: rgba(255,71,87,0.15); border-color: var(--danger); color: var(--danger); }
+  .step.active .step-ico { border-color: var(--accent2); }
+
+  /* SPINNER */
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(0,217,245,0.2);
+    border-top-color: var(--accent2);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+  }
+
+  /* ERROR */
+  .error-box {
+    background: rgba(255,71,87,0.08);
+    border: 1px solid rgba(255,71,87,0.3);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: var(--danger);
+    font-size: 14px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .error-box.show { display: block; }
+
+  /* RESULTS */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  .company-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 22px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .company-name { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 5px; }
+  .company-meta { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--accent); letter-spacing: 2px; }
+
+  .score-box {
+    text-align: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 22px;
+    min-width: 110px;
+  }
+  .score-num { font-size: 32px; font-weight: 800; font-family: 'Space Mono', monospace; line-height: 1; }
+  .score-lbl { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; font-family: 'Space Mono', monospace; }
+  .score-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .verdict {
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+  }
+  .verdict-title { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+  .verdict-text { font-size: 13px; line-height: 1.6; color: var(--text); opacity: 0.85; }
+
+  .sec-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px; letter-spacing: 3px;
+    color: var(--muted); text-transform: uppercase;
+    margin: 22px 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .metric {
+    border-radius: 12px;
+    padding: 12px 14px;
+    border-left-width: 3px;
+    border-left-style: solid;
+    border-top: 1px solid;
+    border-right: 1px solid;
+    border-bottom: 1px solid;
+  }
+  .metric.good { border-color: rgba(0,245,160,0.2); border-left-color: #00F5A0; background: rgba(0,245,160,0.04); }
+  .metric.bad  { border-color: rgba(255,71,87,0.2);  border-left-color: #FF4757; background: rgba(255,71,87,0.04); }
+  .metric.warn { border-color: rgba(255,211,42,0.2); border-left-color: #FFD32A; background: rgba(255,211,42,0.04); }
+  .metric.neutral { border-color: rgba(90,106,130,0.15); border-left-color: #5A6A82; }
+  .m-label { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .m-value { font-size: 20px; font-weight: 700; font-family: 'Space Mono', monospace; }
+  .metric.good .m-value  { color: #00F5A0; }
+  .metric.bad  .m-value  { color: #FF4757; }
+  .metric.warn .m-value  { color: #FFD32A; }
+  .metric.neutral .m-value { color: var(--muted); }
+  .m-bench { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: 'Space Mono', monospace; }
+
+  .disclaimer {
+    margin-top: 20px;
+    font-size: 11px; color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    line-height: 1.6; padding: 10px 14px;
+    background: rgba(255,211,42,0.04);
+    border: 1px solid rgba(255,211,42,0.1);
+    border-radius: 8px;
+  }
+
+  .howto {
+    background: rgba(0,217,245,0.04);
+    border: 1px solid rgba(0,217,245,0.15);
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-top: 24px;
+  }
+  .howto h3 { font-size: 14px; color: var(--accent2); margin-bottom: 14px; font-family: 'Space Mono', monospace; letter-spacing: 1px; }
+  .howto ol { padding-left: 20px; }
+  .howto li { font-size: 13px; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
+  .howto li strong { color: var(--text); }
+  .howto code { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-family: 'Space Mono', monospace; font-size: 12px; color: var(--accent); }
+
+  footer { text-align: center; padding-top: 40px; font-size: 11px; color: #2A3A52; font-family: 'Space Mono', monospace; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+
+  @media (max-width: 540px) {
+    .row { flex-direction: column; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .card { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="badge">● LIVE DATA · AI POWERED</div>
+    <h1>Stock Analyzer Pro</h1>
+    <p class="subtitle">Introdu un ticker și obții automat analiza financiară completă cu date live de pe web.</p>
+  </div>
+
+  <!-- INPUT -->
+  <div class="card">
+    <span class="label">Ticker Simbol</span>
+    <div class="row">
+      <input type="text" id="tickerInput" placeholder="ex: AAPL, MSFT, NVDA..." maxlength="10" />
+      <button class="btn" id="analyzeBtn" onclick="analyze()">Analizează →</button>
+    </div>
+    <div class="examples">
+      <span class="ex-label">exemple:</span>
+      <span class="chip" onclick="pick('AAPL')">AAPL</span>
+      <span class="chip" onclick="pick('MSFT')">MSFT</span>
+      <span class="chip" onclick="pick('NVDA')">NVDA</span>
+      <span class="chip" onclick="pick('TSLA')">TSLA</span>
+      <span class="chip" onclick="pick('AMZN')">AMZN</span>
+      <span class="chip" onclick="pick('GOOGL')">GOOGL</span>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- STEPS -->
+  <div class="card" id="stepsCard" style="display:none;">
+    <div class="steps" id="stepsEl"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="card accent2">
+      <div class="company-row">
+        <div>
+          <div class="company-name" id="rName">—</div>
+          <div class="company-meta" id="rMeta">—</div>
+        </div>
+        <div class="score-box">
+          <div class="score-num" id="rScore">—</div>
+          <div class="score-lbl">scor</div>
+          <div class="score-sub" id="rScoreSub">—</div>
+        </div>
+      </div>
+      <div class="verdict" id="rVerdict"></div>
+      <div id="rMetrics"></div>
+      <div class="disclaimer">⚠ Date furnizate de AI pe baza informațiilor publice. Verifică întotdeauna înainte de decizii de investiție. Nu este consiliere financiară.</div>
+    </div>
+  </div>
+
+  <!-- HOW TO HOST -->
+  <div class="howto" id="howto">
+    <h3>📡 CUM SĂ ACCESEZI DE ORIUNDE (telefon, laptop, orice)</h3>
+    <ol>
+      <li>Creează un cont gratuit pe <strong>github.com</strong></li>
+      <li>Creează un repository nou numit <code>stock-analyzer</code> (bifează "Public")</li>
+      <li>Încarcă fișierul <code>index.html</code> în repository</li>
+      <li>Mergi la <strong>Settings → Pages → Source: main branch</strong> → Save</li>
+      <li>Accesează de oriunde: <code>https://[username].github.io/stock-analyzer</code></li>
+    </ol>
+  </div>
+
+  <footer>Stock Analyzer Pro · Powered by Claude AI · Nu este consiliere financiară</footer>
+</div>
+
+<script>
+const METRICS = [
+  { key:'pe_ratio',       label:'P/E Ratio',          sec:'VALUATION',       bench:'< 25 = bun',        pct:false, good:v=>v<25,        bad:v=>v>40 },
+  { key:'forward_pe',     label:'Forward P/E',        sec:'VALUATION',       bench:'< 20 = bun',        pct:false, good:v=>v<20,        bad:v=>v>35 },
+  { key:'peg_ratio',      label:'PEG Ratio',          sec:'VALUATION',       bench:'< 1 = ieftin',      pct:false, good:v=>v<1,         bad:v=>v>2 },
+  { key:'pb_ratio',       label:'P/B Ratio',          sec:'VALUATION',       bench:'< 3 = bun',         pct:false, good:v=>v<3,         bad:v=>v>6 },
+  { key:'ev_ebitda',      label:'EV/EBITDA',          sec:'VALUATION',       bench:'< 12 = bun',        pct:false, good:v=>v<12,        bad:v=>v>20 },
+  { key:'net_margin',     label:'Net Margin',         sec:'PROFITABILITATE', bench:'> 10% bun',         pct:true,  good:v=>v>10,        bad:v=>v<5 },
+  { key:'operating_margin',label:'Operating Margin',  sec:'PROFITABILITATE', bench:'> 15% bun',         pct:true,  good:v=>v>15,        bad:v=>v<5 },
+  { key:'roe',            label:'ROE',                sec:'PROFITABILITATE', bench:'> 15% bun',         pct:true,  good:v=>v>15,        bad:v=>v<5 },
+  { key:'roa',            label:'ROA',                sec:'PROFITABILITATE', bench:'> 5% bun',          pct:true,  good:v=>v>5,         bad:v=>v<2 },
+  { key:'revenue_growth', label:'Revenue Growth YoY', sec:'CREȘTERE',        bench:'> 10% bun',         pct:true,  good:v=>v>10,        bad:v=>v<0 },
+  { key:'eps_growth',     label:'EPS Growth YoY',     sec:'CREȘTERE',        bench:'> 10% bun',         pct:true,  good:v=>v>10,        bad:v=>v<0 },
+  { key:'debt_equity',    label:'Debt / Equity',      sec:'SĂNĂTATE FIN.',   bench:'< 1 = bun',         pct:false, good:v=>v<1,         bad:v=>v>2 },
+  { key:'current_ratio',  label:'Current Ratio',      sec:'SĂNĂTATE FIN.',   bench:'> 1.5 = bun',       pct:false, good:v=>v>1.5,       bad:v=>v<1 },
+  { key:'fcf_b',          label:'Free Cash Flow ($B)', sec:'SĂNĂTATE FIN.',  bench:'> 0 obligatoriu',   pct:false, good:v=>v>0,         bad:v=>v<0 },
+  { key:'dividend_yield', label:'Dividend Yield',     sec:'DIVIDENDE',       bench:'2-5% bun',          pct:true,  good:v=>v>=2&&v<=5,  bad:v=>v>7 },
+  { key:'payout_ratio',   label:'Payout Ratio',       sec:'DIVIDENDE',       bench:'< 60% sustenabil',  pct:true,  good:v=>v<60,        bad:v=>v>80 },
+];
+
+const SECTIONS = ['VALUATION','PROFITABILITATE','CREȘTERE','SĂNĂTATE FIN.','DIVIDENDE'];
+
+let analysisData = null;
+
+function pick(t) {
+  document.getElementById('tickerInput').value = t;
+  document.getElementById('tickerInput').focus();
+}
+
+document.getElementById('tickerInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') analyze();
+});
+
+function setSteps(list) {
+  const el = document.getElementById('stepsEl');
+  el.innerHTML = list.map((s, i) => `
+    <div class="step ${s.status}" id="step${i}">
+      <div class="step-ico" id="ico${i}">${i+1}</div>
+      <span>${s.label}</span>
+    </div>`).join('');
+  document.getElementById('stepsCard').style.display = 'block';
+}
+
+function updateStep(i, status) {
+  const el = document.getElementById('step'+i);
+  const ico = document.getElementById('ico'+i);
+  if (!el) return;
+  el.className = 'step ' + status;
+  if (status === 'active') ico.innerHTML = '<div class="spinner"></div>';
+  else if (status === 'done') ico.textContent = '✓';
+  else if (status === 'error') ico.textContent = '✕';
+}
+
+function getStatus(key, val) {
+  if (val === null || val === undefined) return 'neutral';
+  const m = METRICS.find(x => x.key === key);
+  if (!m) return 'neutral';
+  if (m.bad(val)) return 'bad';
+  if (m.good(val)) return 'good';
+  return 'warn';
+}
+
+function fmtVal(key, val) {
+  if (val === null || val === undefined) return 'N/A';
+  const m = METRICS.find(x => x.key === key);
+  return m?.pct ? val + '%' : val;
+}
+
+function calcScore(d) {
+  let good = 0, total = 0;
+  METRICS.forEach(m => {
+    const v = d[m.key];
+    if (v !== null && v !== undefined) {
+      total++;
+      if (getStatus(m.key, v) === 'good') good++;
+    }
+  });
+  return { good, total, pct: total > 0 ? Math.round(good/total*100) : 0 };
+}
+
+function getVerdict(pct) {
+  if (pct >= 75) return { text:'CUMPĂRĂ', emoji:'🟢', color:'#00F5A0', bg:'rgba(0,245,160,0.08)', border:'rgba(0,245,160,0.25)' };
+  if (pct >= 55) return { text:'ȚINE / MONITORIZEAZĂ', emoji:'🟡', color:'#FFD32A', bg:'rgba(255,211,42,0.08)', border:'rgba(255,211,42,0.25)' };
+  if (pct >= 35) return { text:'ANALIZEAZĂ MAI MULT', emoji:'🟠', color:'#FF9F43', bg:'rgba(255,159,67,0.08)', border:'rgba(255,159,67,0.25)' };
+  return { text:'EVITĂ', emoji:'🔴', color:'#FF4757', bg:'rgba(255,71,87,0.08)', border:'rgba(255,71,87,0.25)' };
+}
+
+async function analyze() {
+  const t = document.getElementById('tickerInput').value.trim().toUpperCase();
+  if (!t) return;
+
+  document.getElementById('errorBox').classList.remove('show');
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('howto').style.display = 'none';
+  analysisData = null;
+
+  setSteps([
+    { label: 'Se caută datele companiei pe web...', status: 'pending' },
+    { label: 'Se analizează metricii financiari...', status: 'pending' },
+    { label: 'Se calculează scorul și verdictul...', status: 'pending' },
+  ]);
+
+  updateStep(0, 'active');
+
+  const prompt = `You are a financial analyst. Search the web for current financial data for stock ticker: ${t}
+
+Return ONLY a valid JSON object, no markdown, no explanation. Structure:
+{
+  "ticker": "${t}",
+  "company_name": "Full Name",
+  "sector": "Sector",
+  "price": 150.0,
+  "market_cap": "3.2T",
+  "pe_ratio": 28.5,
+  "forward_pe": 24.0,
+  "peg_ratio": 1.8,
+  "pb_ratio": 45.0,
+  "ev_ebitda": 22.0,
+  "net_margin": 25.0,
+  "operating_margin": 30.0,
+  "roe": 147.0,
+  "roa": 22.0,
+  "revenue_growth": 8.0,
+  "eps_growth": 12.0,
+  "debt_equity": 1.7,
+  "current_ratio": 1.0,
+  "fcf_b": 99.0,
+  "dividend_yield": 0.5,
+  "payout_ratio": 15.0,
+  "summary_ro": "Rezumat 2-3 fraze in romana despre sanatatea financiara a companiei."
+}
+Use null for non-applicable metrics. Use real current data. Return ONLY JSON.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    updateStep(0, 'done');
+    updateStep(1, 'active');
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || 'Eroare ' + res.status);
+    }
+
+    const raw = await res.json();
+    const text = raw.content.map(b => b.type === 'text' ? b.text : '').join('');
+    const match = text.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Nu s-au putut extrage datele. Încearcă din nou.');
+    const d = JSON.parse(match[0]);
+
+    updateStep(1, 'done');
+    updateStep(2, 'active');
+    await new Promise(r => setTimeout(r, 400));
+    updateStep(2, 'done');
+
+    analysisData = d;
+    renderResults(d);
+
+  } catch(e) {
+    const errEl = document.getElementById('errorBox');
+    errEl.textContent = '⚠ ' + (e.message || 'Eroare necunoscută.');
+    errEl.classList.add('show');
+    [0,1,2].forEach(i => {
+      if (document.getElementById('step'+i)?.className.includes('active')) updateStep(i, 'error');
+    });
+    document.getElementById('howto').style.display = 'block';
+  } finally {
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+}
+
+function renderResults(d) {
+  const score = calcScore(d);
+  const verdict = getVerdict(score.pct);
+
+  document.getElementById('rName').textContent = d.company_name || d.ticker;
+  document.getElementById('rMeta').textContent =
+    [d.ticker, d.sector, d.price ? '$'+d.price : '', d.market_cap ? 'Cap: '+d.market_cap : '']
+    .filter(Boolean).join(' · ');
+
+  const scoreEl = document.getElementById('rScore');
+  scoreEl.textContent = score.pct + '%';
+  scoreEl.style.color = score.pct >= 70 ? '#00F5A0' : score.pct >= 50 ? '#FFD32A' : '#FF4757';
+  document.getElementById('rScoreSub').textContent = score.good + '/' + score.total + ' buni';
+
+  const vEl = document.getElementById('rVerdict');
+  vEl.style.cssText = `background:${verdict.bg};border:1px solid ${verdict.border};color:${verdict.color}`;
+  vEl.innerHTML = `<div class="verdict-title">${verdict.emoji} ${verdict.text}</div>` +
+    (d.summary_ro ? `<div class="verdict-text">${d.summary_ro}</div>` : '');
+
+  const mEl = document.getElementById('rMetrics');
+  mEl.innerHTML = '';
+
+  SECTIONS.forEach(sec => {
+    const items = METRICS.filter(m => m.sec === sec && d[m.key] !== null && d[m.key] !== undefined);
+    if (!items.length) return;
+    mEl.innerHTML += `<div class="sec-title">${sec}</div><div class="metrics-grid">` +
+      items.map(m => {
+        const st = getStatus(m.key, d[m.key]);
+        return `<div class="metric ${st}">
+          <div class="m-label">${m.label}</div>
+          <div class="m-value">${fmtVal(m.key, d[m.key])}</div>
+          <div class="m-bench">${m.bench}</div>
+        </div>`;
+      }).join('') + '</div>';
+  });
+
+  document.getElementById('results').classList.add('show');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
